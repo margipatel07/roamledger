@@ -78,6 +78,10 @@
       <label for="days">Number of Days</label>
       <input type="number" min="1" id="days" name="days" placeholder="e.g. 3" required>
     </div>
+    <div>
+    <label for="people">Number of People</label>
+      <input type="number" id="people" name="people" min="1" value="1" placeholder="e.g. 4">
+    </div>
 
     <button type="submit">Add Trip</button>
   </form>
@@ -96,6 +100,7 @@
         <p>
           <strong>Days:</strong> {{ s.days }} |
           <strong>Budget:</strong> {{ s.budget }} |
+          <strong>People:</strong> {{ s.people if s.people else 1 }} |
           <strong>Spent:</strong> {{ s.total_spent }} |
           <strong>Left:</strong> {{ s.remaining_budget }}
         </p>
@@ -105,5 +110,21 @@
   {% else %}
     <p>No trips added yet. Create your first trip above.</p>
   {% endif %}
+ <hr>
+<h2>AI Trip Assistant</h2>
+<form action="{{ url_for('ask_ai_home') }}" method="POST">
+    <div>
+        <label for="home_prompt">Your Question</label>
+        <textarea id="home_prompt" name="prompt" rows="2" placeholder="e.g. How should we manage budget for a group trip?"></textarea>
+    </div>
+    <button type="submit">Ask Assistant</button>
+</form>
+
+{% if ai_response %}
+<div>
+    <strong>Assistant:</strong>
+    <p>{{ ai_response }}</p>
+</div>
+{% endif %}
 </body>
 </html>
