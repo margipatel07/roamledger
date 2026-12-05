@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {% set current_trip = trip if trip is defined and trip else (summary.trip if summary is defined and summary.trip is defined else none) %}
+  {% set trip_name = current_trip.title if current_trip and current_trip.title is defined else (summary.title if summary is defined and summary.title is defined else "Trip Details") %}
+  {% set trip_dest = current_trip.destination if current_trip and current_trip.destination is defined else (summary.destination if summary is defined and summary.destination is defined else "") %}
+  {% set trip_days = current_trip.days if current_trip and current_trip.days is defined else (summary.days if summary is defined and summary.days is defined else "") %}
+  {% set tid = current_trip.trip_id if current_trip and current_trip.trip_id is defined else (summary.trip_id if summary is defined and summary.trip_id is defined else 1) %}
+
+  <title>{{ trip_name }} - Trip Expense & AI Planner</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 780px;
+      margin: 32px auto;
+      padding: 0 16px;
+      line-height: 1.5;
+      color: #222;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 16px;
+    }
+    .summary-box, .ai-box, .expense-item {
+      border: 1px solid #ddd;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    form div {
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    input, textarea {
+      width: 100%;
+      max-width: 420px;
+      padding: 7px 9px;
+      box-sizing: border-box;
+    }
+    textarea {
+      min-height: 75px;
+    }
+    button {
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    .flash-list {
+      background: #fff8e5;
+      border: 1px solid #e0c97f;
+      padding: 10px 16px;
+    }
+    .ai-reply {
+      background: #f7f7f7;
+      border-left: 3px solid #666;
+      padding: 10px 12px;
+      margin-top: 12px;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+  <a href="{{ url_for('index') }}" class="back-link">&larr; Back to All Trips</a>
+
+  <h1>{{ trip_name }}{% if trip_dest %} — {{ trip_dest }}{% endif %}</h1>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <ul class="flash-list">
+        {% for msg in messages %}
+          <li>{{ msg }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+
+  <div class="summary-box">
+    {% if trip_days %}
+      <p><strong>Days:</strong> {{ trip_days }}</p>
+    {% endif %}
+    <p>
+      <strong>Budget:</strong> {{ summary.budget }} |
+      <strong>Spent:</strong> {{ summary.total_spent }} |
+      <strong>Remaining:</strong> {{ summary.remaining_budget }}
+    </p>
+    <p><strong>Avg / Day:</strong> {{ summary.per_day_avg }}</p>
+  </div>
+
+  <h2>Add an Expense</h2>
+  <form action="{{ url_for('add_expense', trip_id=tid) }}" method="POST">
+    <div>
+      <label for="category">Category</label>
+      <input type="text" id="category" name="category" placeholder="e.g. Food, Travel, Stay" required>
+    </div>
+
+    <div>
+      <label for="amount">Amount</label>
+      <input type="number" step="0.01" min="0.01" id="amount" name="amount" placeholder="e.g. 450" required>
+    </div>
+
+    <div>
+      <label for="note">Note (optional)</label>
+      <input type="text" id="note" name="note" placeholder="e.g. Lunch near station">
+    </div>
+
+    <button type="submit">Save Expense</button>
+  </form>
+
+  <hr>
+
+  <h2>Expenses</h2>
+  {% if expenses %}
+    {% for exp in expenses %}
+      <div class="expense-item">
+        <p>
+          <strong>{{ exp.category }}</strong> — {{ exp.amount }}
+          {% if exp.note %}
+            <br><span>Note: {{ exp.note }}</span>
+          {% endif %}
+        </p>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p>No expenses recorded for this trip yet.</p>
+  {% endif %}
+
+  <hr>
+
+  <div class="ai-box">
+    <h2>AI Trip Assistant</h2>
+    <p>Ask for budget tips, day ideas, or quick spending suggestions for this trip.</p>
+
+    <form action="{{ url_for('ask_ai', trip_id=tid) }}" method="POST">
+      <div>
+        <label for="prompt">Your Question</label>
+        <textarea id="prompt" name="prompt" placeholder="e.g. How can I manage my remaining budget for the next 2 days?" required></textarea>
+      </div>
+      <button type="submit">Ask Assistant</button>
+    </form>
+
+    {% if ai_response is defined and ai_response %}
+      <div class="ai-reply">
+        <strong>Assistant:</strong><br>
+        {{ ai_response }}
+      </div>
+    {% endif %}
+  </div>
+</body>
+</html>

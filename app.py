@@ -92,6 +92,37 @@ def add_expense(trip_id):
     flash("Expense added.")
     return redirect(url_for("trip_detail", trip_id=trip_id))
 
+@app.route("/trips/<int:trip_id>/ask-ai", methods=["POST"])
+def ask_ai(trip_id):
+    summary = roam_core.get_trip_summary(trip_id)
+    if not summary:
+        flash("Trip not found.")
+        return redirect(url_for("index"))
+
+    expenses = roam_core.get_trip_expenses(trip_id)
+    prompt = request.form.get("prompt", "").strip()
+
+    if not prompt:
+        flash("Please enter a question for the AI assistant.")
+        return render_template(
+            "trip_detail.html",
+            summary=summary,
+            expenses=expenses,
+            ai_response=None,
+        )
+
+    ai_response = (
+        f"Budget: {summary['budget']} | Spent: {summary['total_spent']} | "
+        f"Remaining: {summary['remaining_budget']}. "
+        f"Tip for '{prompt}': Keep daily spending within {summary['per_day_avg']} per day."
+    )
+
+    return render_template(
+        "trip_detail.html",
+        summary=summary,
+        expenses=expenses,
+        ai_response=ai_response,
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)
