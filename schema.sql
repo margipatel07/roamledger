@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS trips (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    destination TEXT NOT NULL,
+    budget REAL NOT NULL,
+    days INTEGER NOT NULL);
