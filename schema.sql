@@ -4,3 +4,10 @@ CREATE TABLE IF NOT EXISTS trips (
     destination TEXT NOT NULL,
     budget REAL NOT NULL,
     days INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    trip_id INTEGER NOT NULL,
+    paid_by TEXT NOT NULL,
+    category TEXT NOT NULL,
+    amount REAL NOT NULL,
+    FOREIGN KEY (trip_id) REFERENCES trips(id));
