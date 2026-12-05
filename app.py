@@ -51,3 +51,47 @@ def add_trip():
     trip_id = roam_core.add_trip(title, destination, budget, days)
     flash("New trip created.")
     return redirect(url_for("trip_detail", trip_id=trip_id))
+
+
+@app.route("/trips/<int:trip_id>")
+def trip_detail(trip_id):
+    summary = roam_core.get_trip_summary(trip_id)
+    if not summary:
+        flash("Trip not found.")
+        return redirect(url_for("index"))
+
+    expenses = roam_core.get_trip_expenses(trip_id)
+    return render_template("trip_detail.html", summary=summary, expenses=expenses)
+
+@app.route("/trips/<int:trip_id>/expenses", methods=["POST"])
+def add_expense(trip_id):
+    summary = roam_core.get_trip_summary(trip_id)
+    if not summary:
+        flash("Trip not found.")
+        return redirect(url_for("index"))
+
+    paid_by = request.form.get("paid_by", "").strip()
+    category = request.form.get("category", "").strip()
+    amount_text = request.form.get("amount", "").strip()
+
+    if not paid_by or not category:
+        flash("Please enter who paid and the category.")
+        return redirect(url_for("trip_detail", trip_id=trip_id))
+
+    try:
+        amount = float(amount_text)
+    except ValueError:
+        flash("Expense amount must be a valid number.")
+        return redirect(url_for("trip_detail", trip_id=trip_id))
+
+    if amount <= 0:
+        flash("Expense amount must be greater than zero.")
+        return redirect(url_for("trip_detail", trip_id=trip_id))
+
+    roam_core.add_expense(trip_id, paid_by, category, amount)
+    flash("Expense added.")
+    return redirect(url_for("trip_detail", trip_id=trip_id))
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
