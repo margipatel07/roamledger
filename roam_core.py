@@ -24,3 +24,8 @@ def add_trip(title, destination, budget, days):
     trip_id = cursor.lastrowid
     conn.close()
     return trip_id
+def get_all_trips():
+    conn = get_connection()
+    rows = conn.execute("SELECT * FROM trips ORDER BY id DESC").fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
