@@ -209,3 +209,92 @@ def add_expense(trip_id):
     roam_core.add_expense(trip_id, paid_by, category, amount)
     flash("Expense added.")
     return redirect(url_for("trip_detail", trip_id=trip_id))
+
+@app.route("/assistant")
+def assistant_page():
+    return render_template("assistant.html")
+
+
+@app.route("/api/ai-plan", methods=["POST"])
+def api_ai_plan():
+    data = request.get_json(silent=True) or {}
+    prompt = (data.get("prompt") or "").strip()
+    context_text = (data.get("context") or "").strip()
+    if not prompt:
+        return jsonify({"points": ["Please type a trip question first."]}), 400
+
+    if not context_text:
+        summaries = _build_summaries()
+        total_budget = sum((s.get("budget", 0) or 0) for s in summaries)
+        total_spent = sum((s.get("total_spent", 0) or 0) for s in summaries)
+        total_left = sum((s.get("remaining_budget", 0) or 0) for s in summaries)
+        context_text = (
+            f"Total Trips: {len(summaries)} | Total Budget: {total_budget} | "
+            f"Total Spent: {total_spent} | Total Remaining: {total_left}"
+        )
+
+    reply = generate_gemini_reply(context_text, prompt)
+    return jsonify({"points": _reply_to_points(reply)})
+
+
+@app.route("/ask-ai", methods=["POST"])
+def ask_ai_home():
+    prompt = request.form.get("prompt", "").strip()
+    summaries = _build_summaries()
+    if not prompt:
+        flash("Please enter a question for the AI assistant.")
+        return redirect(url_for("index"))
+
+    total_budget = sum((s.get("budget", 0) or 0) for s in summaries)
+    total_spent = sum((s.get("total_spent", 0) or 0) for s in summaries)
+    total_left = sum((s.get("remaining_budget", 0) or 0) for s in summaries)
+    context_text = (
+        f"Total Trips: {len(summaries)} | Total Budget: {total_budget} | "
+        f"Total Spent: {total_spent} | Total Remaining: {total_left}"
+    )
+    ai_response = generate_gemini_reply(context_text, prompt)
+    return render_template("index.html", summaries=summaries, ai_response=ai_response)
+
+
+@app.route("/trips/<int:trip_id>/ask-ai", methods=["POST"])
+def ask_ai(trip_id):
+    summary = roam_core.get_trip_summary(trip_id)
+    if not summary:
+        flash("Trip not found.")
+        return redirect(url_for("index"))
+
+    expenses = roam_core.get_trip_expenses(trip_id)
+    prompt = request.form.get("prompt", "").strip()
+    if not prompt:
+        flash("Please enter a question for the AI assistant.")
+        return redirect(url_for("trip_detail", trip_id=trip_id))
+
+    people_val = int(session.get("trip_people", {}).get(str(trip_id), summary.get("people") or 1) or 1)
+    remaining = summary.get("remaining_budget", 0) or 0
+    days = summary.get("days", 1) or 1
+    budget = summary.get("budget", 0) or 0
+    spent = summary.get("total_spent", 0) or 0
+    per_person_budget = round(budget / people_val, 2) if people_val > 0 else budget
+    per_person_left = round(remaining / people_val, 2) if people_val > 0 else remaining
+    per_day_left = round(remaining / days, 2) if days > 0 else remaining
+
+    context_text = (
+        f"Trip: {summary.get('title')} ({summary.get('destination')}) | "
+        f"Days: {days} | People: {people_val} | "
+        f"Budget: {budget} (~{per_person_budget}/person) | "
+        f"Spent: {spent} | Remaining: {remaining} "
+        f"(~{per_person_left}/person, ~{per_day_left}/day)"
+    )
+    ai_response = generate_gemini_reply(context_text, prompt)
+    return render_template(
+        "trip_detail.html",
+        summary=summary,
+        expenses=expenses,
+        ai_response=ai_response,
+        saved_trips=_build_summaries(),
+        preset_trips=PRESET_TRIPS,
+    )
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
