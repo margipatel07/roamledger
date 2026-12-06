@@ -133,3 +133,79 @@ button:hover {
 button:active {
     transform: translateY(1px);
 }
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 1rem;
+    font-size: 0.92rem;
+}
+
+.trip-box,
+.summary-box,
+.ai-box,
+.expense-item {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow);
+}
+
+.ai-box,
+.ai-reply {
+    background-color: var(--surface-muted);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-top: 1rem;
+    color: var(--text);
+    white-space: pre-line;
+    line-height: 1.65;
+}
+
+.flash-list {
+    list-style: none;
+    background-color: #FFF8E7;
+    border: 1px solid #EBD6A7;
+    border-left: 4px solid #C8962E;
+    color: #5E4510;
+    border-radius: var(--radius);
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 1.25rem;
+}
+
+.flash-list li + li {
+    margin-top: 0.35rem;
+}
+
+ul,
+ol {
+    padding-left: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 1.25rem 0.85rem;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+    }
+
+    form,
+    .trip-box,
+    .summary-box,
+    .ai-box,
+    .expense-item {
+        padding: 1rem;
+    }
+
+    input,
+    textarea,
+    select,
+    button {
+        max-width: 100%;
+    }
+}
