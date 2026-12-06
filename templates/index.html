@@ -7,6 +7,9 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='roam_style.css') }}" />
 </head>
 <body>
+  <div class="scroll-progress-track" aria-hidden="true">
+    <div id="scroll-progress-bar" class="scroll-progress-bar"></div>
+  </div>
   <header class="topbar">
     <a class="brand" href="/">RoamLedger</a>
     <nav class="nav-links">
@@ -194,6 +197,19 @@
         tripForm.requestSubmit();
       }
     });
+    const progressBar = document.getElementById("scroll-progress-bar");
+
+    function updateScrollProgress() {
+      if (!progressBar) return;
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      progressBar.style.width = `${progress}%`;
+    }
+
+    window.addEventListener("scroll", updateScrollProgress, { passive: true });
+    window.addEventListener("resize", updateScrollProgress);
+    updateScrollProgress();
   </script>
 </body>
 </html>
