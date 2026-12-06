@@ -331,3 +331,39 @@ ol {
     padding: 1rem;
   }
 }
+.hero-banner {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  min-height: 260px;
+  background: #141414;
+  color: #ffffff;
+  border: 1px solid rgba(255, 115, 29, 0.25);
+}
+
+.hero-minimal-img {
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
+  display: block;
+  opacity: 0.34;
+}
+
+.hero-banner-overlay {
+  position: relative;
+  z-index: 2;
+  padding: 2.2rem 2rem;
+}
+
+.hero-banner:has(.hero-minimal-img) .hero-banner-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: linear-gradient(120deg, rgba(16, 16, 16, 0.78), rgba(16, 16, 16, 0.35));
+}
+
+.hero-fallback {
+  background: radial-gradient(circle at top left, rgba(255, 106, 0, 0.22), #111111 70%);
+}
