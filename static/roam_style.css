@@ -246,3 +246,88 @@ button:active,
 .btn-accent:active {
   transform: translateY(1px);
 }
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+  font-size: 0.92rem;
+}
+
+.trip-box,
+.summary-box,
+.ai-box,
+.expense-item {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.15rem 1.3rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.ai-reply {
+  background-color: var(--surface-muted);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-top: 1rem;
+  color: var(--text);
+  line-height: 1.65;
+}
+
+.ai-reply ul,
+ul,
+ol {
+  padding-left: 1.3rem;
+  margin-bottom: 0.85rem;
+}
+
+.ai-reply li {
+  margin-bottom: 0.45rem;
+}
+
+.flash-list {
+  list-style: none;
+  background-color: #fff7ed;
+  border: 1px solid #fdba74;
+  border-left: 4px solid var(--accent);
+  color: #9a3412;
+  border-radius: var(--radius);
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1.25rem;
+}
+
+.flash-list li + li {
+  margin-top: 0.35rem;
+}
+
+.section-tag {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  background-color: var(--surface-muted);
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  margin-bottom: 0.6rem;
+}
+
+@media (max-width: 600px) {
+  body {
+    padding: 0 0.75rem 2.5rem;
+  }
+
+  .hero {
+    padding: 1.75rem 1rem;
+  }
+
+  form,
+  .trip-box,
+  .summary-box,
+  .ai-box,
+  .expense-item {
+    padding: 1rem;
+  }
+}
