@@ -1,9 +1,49 @@
 from flask import Flask, flash, redirect, render_template, request, session, url_for
+import os
+
+try:
+    from google import genai
+except ImportError:
+    genai = None
 import roam_core
 
 app = Flask(__name__)
 app.secret_key = "dev-secret-key"
+def generate_gemini_reply(context_text: str, prompt: str) -> str:
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if api_key and genai is not None:
+        try:
+            client = genai.Client(api_key=api_key)
+            full_prompt = (
+                "You are RoamLedger's travel finance assistant. "
+                "Give a clear, detailed, practical, and well-structured response "
+                "in plain text (no markdown tables or code blocks) using the trip data below.\n\n"
+                f"Trip Data:\n{context_text}\n\n"
+                f"User Question: {prompt}\n\n"
+                "Include:\n"
+                "1. Budget & per-person / per-day breakdown\n"
+                "2. Category-wise spending plan (stay, food, local transit, buffer)\n"
+                "3. Group expense splitting & practical money-saving tips"
+            )
+            response = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=full_prompt,
+            )
+            if getattr(response, "text", None):
+                return response.text.strip()
+        except Exception as e:
+                print("GEMINI ERROR:", e)
 
+    return (
+        f"{context_text}\n\n"
+        f"Detailed Action Plan for '{prompt}':\n"
+        "1. Per-Person & Daily Pacing: Divide remaining funds evenly across members and days, "
+        "keeping a slightly lighter spend on the first and last days for transit.\n"
+        "2. Category Allocation: Prioritize stay and local transport first, set a firm daily cap "
+        "for food/snacks, and hold 10-15% aside as an emergency buffer.\n"
+        "3. Group Tracking: Log shared expenses right away with 'paid_by' so settlements stay "
+        "clear at the end of the trip."
+    )
 
 def init_db():
     conn = roam_core.get_connection()
@@ -132,11 +172,11 @@ def ask_ai_home():
     total_spent = sum((s.get("total_spent", 0) or 0) for s in summaries)
     total_left = sum((s.get("remaining_budget", 0) or 0) for s in summaries)
 
-    ai_response = (
-        f"Across {len(summaries)} trip(s): Budget {total_budget}, Spent {total_spent}, "
-        f"Left {total_left}. Action plan for '{prompt}': split shared group costs evenly, "
-        f"assign a daily cap for food & local transit, and keep 10-15% as emergency buffer."
+    context_text = (
+        f"Total Trips: {len(summaries)} | Total Budget: {total_budget} | "
+        f"Total Spent: {total_spent} | Total Remaining: {total_left}"
     )
+    ai_response = generate_gemini_reply(context_text, prompt)
 
     return render_template(
         "index.html",
@@ -170,12 +210,18 @@ def ask_ai(trip_id):
     per_person_left = round(remaining / people_val, 2) if people_val > 0 else remaining
     per_day_left = round(remaining / days, 2) if days > 0 else remaining
 
-    ai_response = (
-        f"Remaining: {remaining} (~{per_person_left}/person for {people_val} member(s), "
-        f"~{per_day_left}/day across {days} day(s)). Guidance for '{prompt}': "
-        f"keep shared group expenses logged as you go, cap daily food/travel spend, "
-        f"and reserve a small buffer for last-day extras."
+    budget = summary.get("budget", 0) or 0
+    spent = summary.get("total_spent", 0) or 0
+    per_person_budget = round(budget / people_val, 2) if people_val > 0 else budget
+
+    context_text = (
+        f"Trip: {summary.get('title')} ({summary.get('destination')}) | "
+        f"Days: {days} | People: {people_val} | "
+        f"Budget: {budget} (~{per_person_budget}/person) | "
+        f"Spent: {spent} | Remaining: {remaining} "
+        f"(~{per_person_left}/person, ~{per_day_left}/day)"
     )
+    ai_response = generate_gemini_reply(context_text, prompt)
 
     return render_template(
         "trip_detail.html",
