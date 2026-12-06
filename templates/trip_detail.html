@@ -1,102 +1,113 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  {% set current_trip = trip if trip is defined and trip else (summary.trip if summary is defined and summary.trip is defined else none) %}
-  {% set trip_name = current_trip.title if current_trip and current_trip.title is defined else (summary.title if summary is defined and summary.title is defined else "Trip Details") %}
-  {% set trip_dest = current_trip.destination if current_trip and current_trip.destination is defined else (summary.destination if summary is defined and summary.destination is defined else "") %}
-  {% set trip_days = current_trip.days if current_trip and current_trip.days is defined else (summary.days if summary is defined and summary.days is defined else "") %}
-  {% set tid = current_trip.trip_id if current_trip and current_trip.trip_id is defined else (summary.trip_id if summary is defined and summary.trip_id is defined else 1) %}
-
-  <title>{{ trip_name }} - Trip Expense & AI Planner</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='roam_style.css') }}">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trips &amp; Details — RoamLedger</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='roam_style.css') }}" />
 </head>
 <body>
-  <a href="{{ url_for('index') }}" class="back-link">&larr; Back to All Trips</a>
+  <header class="topbar">
+    <a class="brand" href="/">RoamLedger</a>
+    <nav class="nav-links">
+      <a href="/">Home</a>
+      <a class="active" href="/trips">Trips</a>
+      <a href="/assistant">AI Assistant</a>
+    </nav>
+  </header>
 
-  <h1>{{ trip_name }}{% if trip_dest %} — {{ trip_dest }}{% endif %}</h1>
+  <main class="container">
+    <a class="back-link" href="/">&larr; Back to Home</a>
 
-  {% with messages = get_flashed_messages() %}
-    {% if messages %}
-      <ul class="flash-list">
-        {% for msg in messages %}
-          <li>{{ msg }}</li>
-        {% endfor %}
-      </ul>
-    {% endif %}
-  {% endwith %}
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <ul class="flash-list">
+          {% for msg in messages %}
+            <li>{{ msg }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
 
-  <div class="summary-box">
-    {% if trip_days %}
-      <p><strong>Days:</strong> {{ trip_days }}</p>
-    {% endif %}
-    <p>
-      <strong>Budget:</strong> {{ summary.budget }} |
-      <strong>Spent:</strong> {{ summary.total_spent }} |
-      <strong>Remaining:</strong> {{ summary.remaining_budget }}
-    </p>
-    <p><strong>Avg / Day:</strong> {{ summary.per_day_avg }}</p>
-  </div>
-
-  <h2>Add an Expense</h2>
-  <form action="{{ url_for('add_expense', trip_id=tid) }}" method="POST">
-    <div>
-      <label for="category">Category</label>
-      <input type="text" id="category" name="category" placeholder="e.g. Food, Travel, Stay" required>
-    </div>
-
-    <div>
-      <label for="amount">Amount</label>
-      <input type="number" step="0.01" min="0.01" id="amount" name="amount" placeholder="e.g. 450" required>
-    </div>
-
-    <div>
-      <label for="note">Note (optional)</label>
-      <input type="text" id="note" name="note" placeholder="e.g. Lunch near station">
-    </div>
-
-    <button type="submit">Save Expense</button>
-  </form>
-
-  <hr>
-
-  <h2>Expenses</h2>
-  {% if expenses %}
-    {% for exp in expenses %}
-      <div class="expense-item">
+    {% if trip %}
+      <section class="trip-box">
+        <span class="section-tag">Selected Trip</span>
+        <h2>{{ trip.name }} — {{ trip.destination }}</h2>
         <p>
-          <strong>{{ exp.category }}</strong> — {{ exp.amount }}
-          {% if exp.note %}
-            <br><span>Note: {{ exp.note }}</span>
-          {% endif %}
+          Days: {{ trip.days }} | Budget: {{ trip.budget }} | People: {{ trip.people }}
+          | Spent: {{ spent }} | Left: {{ remaining }}
         </p>
-      </div>
-    {% endfor %}
-  {% else %}
-    <p>No expenses recorded for this trip yet.</p>
-  {% endif %}
+        <p>Avg / Day: {{ avg_per_day }}</p>
+      </section>
 
-  <hr>
+      <section class="summary-box">
+        <h3>Add Expense</h3>
+        <form method="POST" action="{{ url_for('add_expense', trip_id=trip.id) }}">
+          <div class="form-grid">
+            <div>
+              <label for="title">Expense Title</label>
+              <input type="text" id="title" name="title" placeholder="e.g., Hotel / Train / Food" required />
+            </div>
+            <div>
+              <label for="amount">Amount (INR)</label>
+              <input type="number" id="amount" name="amount" min="1" step="0.01" required />
+            </div>
+          </div>
+          <button type="submit">Add Expense</button>
+        </form>
+      </section>
 
-  <div class="ai-box">
-    <h2>AI Trip Assistant</h2>
-    <p>Ask for budget tips, day ideas, or quick spending suggestions for this trip.</p>
-
-    <form action="{{ url_for('ask_ai', trip_id=tid) }}" method="POST">
-      <div>
-        <label for="prompt">Your Question</label>
-        <textarea id="prompt" name="prompt" placeholder="e.g. How can I manage my remaining budget for the next 2 days?" required></textarea>
-      </div>
-      <button type="submit">Ask Assistant</button>
-    </form>
-
-    {% if ai_response is defined and ai_response %}
-      <div class="ai-reply">
-        <strong>Assistant:</strong><br>
-        {{ ai_response }}
-      </div>
+      <section>
+        <h2>Expenses</h2>
+        {% if expenses %}
+          {% for exp in expenses %}
+            <div class="expense-item">
+              <strong>{{ exp.title }}</strong> — {{ exp.amount }}
+            </div>
+          {% endfor %}
+        {% else %}
+          <p>No expenses added yet.</p>
+        {% endif %}
+      </section>
     {% endif %}
-  </div>
+
+    <section>
+      <h2>Your Saved Trips</h2>
+      <div class="trips-grid">
+        {% if saved_trips %}
+          {% for t in saved_trips %}
+            <div class="trip-card">
+              <img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80" alt="{{ t.destination }}" />
+              <div class="card-content">
+                <span class="section-tag">Your Saved Trip</span>
+                <h3><a href="/trip/{{ t.id }}">{{ t.name }} — {{ t.destination }}</a></h3>
+                <p>Days: {{ t.days }} | Budget: {{ t.budget }} | People: {{ t.people }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p>No saved trips yet. Build your first trip on the Home page.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section>
+      <h2>Ready-Made Trips (Pre-Built)</h2>
+      <div class="trips-grid">
+        {% if preset_trips %}
+          {% for p in preset_trips %}
+            <div class="trip-card">
+              <img src="{{ p.image }}" alt="{{ p.destination }}" />
+              <div class="card-content">
+                <span class="section-tag">Ready-Made Trip</span>
+                <h3>{{ p.name }} — {{ p.destination }}</h3>
+                <p>Days: {{ p.days }} | Budget: {{ p.budget }} | Mode: {{ p.mode }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </section>
+  </main>
 </body>
 </html>
