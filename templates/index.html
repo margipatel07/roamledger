@@ -1,93 +1,163 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trip Expense & AI Planner</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='roam_style.css') }}">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoamLedger — Trip Expense &amp; AI Planner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='roam_style.css') }}" />
 </head>
 <body>
-  <h1>Trip Expense & AI Planner</h1>
-  <p>keep track of trip budgets, daily spending, and smart travel notes in one place.</p>
+  <header class="topbar">
+    <a class="brand" href="/">RoamLedger</a>
+    <nav class="nav-links">
+      <a class="active" href="/">Home</a>
+      <a href="/trips">Trips</a>
+      <a href="/assistant">AI Assistant</a>
+    </nav>
+  </header>
 
-  {% with messages = get_flashed_messages() %}
-    {% if messages %}
-      <ul class="flash-list">
-        {% for msg in messages %}
-          <li>{{ msg }}</li>
-        {% endfor %}
-      </ul>
-    {% endif %}
-  {% endwith %}
+  <main class="container">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <ul class="flash-list">
+          {% for msg in messages %}
+            <li>{{ msg }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
 
-  <h2>Start a New Trip</h2>
-  <form action="{{ url_for('add_trip') }}" method="POST">
-    <div>
-      <label for="title">Trip Name</label>
-      <input type="text" id="title" name="title" placeholder="e.g. Matheran Weekend" required>
-    </div>
+    <section class="hero">
+      <h1>RoamLedger</h1>
+      <p class="hero-sub-1">Smart Trip Planning &amp; Travel Budget Control in One Place</p>
+      <p class="hero-sub-2">Plan custom journeys, separate saved vs. ready trips, and get point-wise AI help</p>
+    </section>
 
-    <div>
-      <label for="destination">Destination</label>
-      <input type="text" id="destination" name="destination" placeholder="e.g. Matheran" required>
-    </div>
-
-    <div>
-      <label for="budget">Total Budget</label>
-      <input type="number" step="0.01" min="0" id="budget" name="budget" placeholder="e.g. 5000" required>
-    </div>
-
-    <div>
-      <label for="days">Number of Days</label>
-      <input type="number" min="1" id="days" name="days" placeholder="e.g. 3" required>
-    </div>
-    <div>
-    <label for="people">Number of People</label>
-      <input type="number" id="people" name="people" min="1" value="1" placeholder="e.g. 4">
-    </div>
-
-    <button type="submit">Add Trip</button>
-  </form>
-
-  <hr>
-
-  <h2>Saved Trips</h2>
-  {% if summaries %}
-    {% for s in summaries %}
-      <div class="trip-box">
-        <h3>
-          <a href="{{ url_for('trip_detail', trip_id=s.trip_id) }}">
-            {{ s.title }} — {{ s.destination }}
-          </a>
-        </h3>
-        <p>
-          <strong>Days:</strong> {{ s.days }} |
-          <strong>Budget:</strong> {{ s.budget }} |
-          <strong>People:</strong> {{ s.people if s.people else 1 }} |
-          <strong>Spent:</strong> {{ s.total_spent }} |
-          <strong>Left:</strong> {{ s.remaining_budget }}
-        </p>
-        <p><strong>Avg / Day:</strong> {{ s.per_day_avg }}</p>
+    <section>
+      <h2>What RoamLedger Does</h2>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80" alt="Custom Trip Planner" />
+          <div class="card-content">
+            <h3>Custom Trip Builder</h3>
+            <p>Set travelers, origin, destination, travel mode, days, and budget easily.</p>
+          </div>
+        </div>
+        <div class="feature-card">
+          <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=800&q=80" alt="Trips & Budget" />
+          <div class="card-content">
+            <h3>Saved vs. Ready Trips</h3>
+            <p>Keep your own saved trips separate from ready-made sample trips in clear sections.</p>
+          </div>
+        </div>
+        <div class="feature-card">
+          <img src="https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=800&q=80" alt="Gemini AI Assistant" />
+          <div class="card-content">
+            <h3>Point-Wise AI Planner</h3>
+            <p>Connected to Gemini to answer trip problems in clear, point-wise steps.</p>
+          </div>
+        </div>
       </div>
-    {% endfor %}
-  {% else %}
-    <p>No trips added yet. Create your first trip above.</p>
-  {% endif %}
- <hr>
-<h2>AI Trip Assistant</h2>
-<form action="{{ url_for('ask_ai_home') }}" method="POST">
-    <div>
-        <label for="home_prompt">Your Question</label>
-        <textarea id="home_prompt" name="prompt" rows="2" placeholder="e.g. How should we manage budget for a group trip?"></textarea>
-    </div>
-    <button type="submit">Ask Assistant</button>
-</form>
+    </section>
 
-{% if ai_response %}
-<div>
-    <strong>Assistant:</strong>
-    <p>{{ ai_response }}</p>
-</div>
-{% endif %}
+    <section>
+      <h2>AI Trip Assistant</h2>
+      <form id="home-ai-form">
+        <div>
+          <label for="home-ai-input">Ask any trip problem (Press Enter to run)</label>
+          <input
+            type="text"
+            id="home-ai-input"
+            name="prompt"
+            placeholder="e.g., 4 people going from Ahmedabad to Udaipur for 3 days, budget 18000"
+            required
+          />
+        </div>
+        <button type="submit">Run AI Plan</button>
+        <div id="home-ai-result" class="ai-reply" style="display: none;"></div>
+      </form>
+    </section>
+
+    <section>
+      <h2>Build Your Trip</h2>
+      <form id="trip-builder-form" method="POST" action="/create-trip">
+        <div class="form-grid">
+          <div>
+            <label for="trip_name">Trip Name</label>
+            <input type="text" id="trip_name" name="trip_name" placeholder="e.g., Weekend Escape" required />
+          </div>
+          <div>
+            <label for="origin">From (Where you start)</label>
+            <input type="text" id="origin" name="origin" placeholder="e.g., Patan" required />
+          </div>
+          <div>
+            <label for="destination">To (Destination)</label>
+            <input type="text" id="destination" name="destination" placeholder="e.g., Matheran" required />
+          </div>
+          <div>
+            <label for="travel_mode">How Will You Travel?</label>
+            <select id="travel_mode" name="travel_mode">
+              <option value="Train">Train</option>
+              <option value="Car / Cab">Car / Cab</option>
+              <option value="Bus">Bus</option>
+              <option value="Flight">Flight</option>
+            </select>
+          </div>
+          <div>
+            <label for="people_count">How Many People?</label>
+            <input type="number" id="people_count" name="people_count" min="1" value="2" required />
+          </div>
+          <div>
+            <label for="days_count">Number of Days</label>
+            <input type="number" id="days_count" name="days_count" min="1" value="3" required />
+          </div>
+          <div>
+            <label for="total_budget">Total Budget (INR)</label>
+            <input type="number" id="total_budget" name="total_budget" min="500" step="100" placeholder="15000" required />
+          </div>
+        </div>
+        <button type="submit">Create Trip &amp; Open Trips</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const aiForm = document.getElementById("home-ai-form");
+    const aiInput = document.getElementById("home-ai-input");
+    const aiResult = document.getElementById("home-ai-result");
+
+    aiInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        aiForm.requestSubmit();
+      }
+    });
+
+    aiForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const prompt = aiInput.value.trim();
+      if (!prompt) return;
+
+      aiResult.style.display = "block";
+      aiResult.innerHTML = "<p>Generating point-wise plan...</p>";
+
+      const res = await fetch("/api/ai-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await res.json();
+      const points = (data.points || []).map((pt) => `<li>${pt}</li>`).join("");
+      aiResult.innerHTML = `<ul>${points}</ul>`;
+    });
+
+    const tripForm = document.getElementById("trip-builder-form");
+    tripForm.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") {
+        e.preventDefault();
+        tripForm.requestSubmit();
+      }
+    });
+  </script>
 </body>
 </html>
