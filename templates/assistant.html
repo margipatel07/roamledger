@@ -46,3 +46,61 @@
       </form>
     </section>
   </main>
+
+  <script>
+    const chatForm = document.getElementById("assistant-form");
+    const chatInput = document.getElementById("assistant-input");
+    const chatLog = document.getElementById("assistant-chat-log");
+
+    function appendUserMessage(text) {
+      const box = document.createElement("div");
+      box.style.marginBottom = "0.85rem";
+      box.innerHTML = `<strong>You:</strong> ${text}`;
+      chatLog.appendChild(box);
+    }
+
+    function appendAiPoints(points) {
+      const box = document.createElement("div");
+      box.style.marginBottom = "1rem";
+      const listItems = (points || []).map((pt) => `<li>${pt}</li>`).join("");
+      box.innerHTML = `<strong>Assistant:</strong><ul>${listItems}</ul>`;
+      chatLog.appendChild(box);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const prompt = chatInput.value.trim();
+      if (!prompt) return;
+
+      appendUserMessage(prompt);
+      chatInput.value = "";
+
+      const loadingEl = document.createElement("p");
+      loadingEl.textContent = "Thinking point-wise...";
+      chatLog.appendChild(loadingEl);
+
+      try {
+        const res = await fetch("/api/ai-plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt })
+        });
+        const data = await res.json();
+        loadingEl.remove();
+        appendAiPoints(data.points || ["No response received."]);
+      } catch (err) {
+        loadingEl.remove();
+        appendAiPoints(["Error connecting to AI service."]);
+      }
+    });
+  </script>
+</body>
+</html>
