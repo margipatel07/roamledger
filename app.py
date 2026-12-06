@@ -228,16 +228,6 @@ def api_ai_plan():
     if not prompt:
         return jsonify({"points": ["Please type a trip question first."]}), 400
 
-    if not context_text:
-        summaries = _build_summaries()
-        total_budget = sum((s.get("budget", 0) or 0) for s in summaries)
-        total_spent = sum((s.get("total_spent", 0) or 0) for s in summaries)
-        total_left = sum((s.get("remaining_budget", 0) or 0) for s in summaries)
-        context_text = (
-            f"Total Trips: {len(summaries)} | Total Budget: {total_budget} | "
-            f"Total Spent: {total_spent} | Total Remaining: {total_left}"
-        )
-
     reply = generate_gemini_reply(context_text, prompt)
     return jsonify({"points": _reply_to_points(reply)})
 
