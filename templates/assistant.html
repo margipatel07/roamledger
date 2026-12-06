@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Assistant — RoamLedger</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='roam_style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">RoamLedger</a>
+    <nav class="nav-links">
+      <a href="/">Home</a>
+      <a href="/trips">Trips</a>
+      <a class="active" href="/assistant">AI Assistant</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <a class="back-link" href="/">&larr; Back to Home</a>
+
+    <section class="hero">
+      <span class="section-tag">Gemini Trip Planner</span>
+      <h1>RoamLedger AI Assistant</h1>
+      <p class="hero-sub-1">Chat about your trip, destination, budget, and itinerary</p>
+      <p class="hero-sub-2">Press Enter to send and get crisp, point-wise answers</p>
+    </section>
+
+    <section class="ai-box">
+      <div id="assistant-chat-log" class="ai-reply">
+        <p><strong>Assistant:</strong> Ask anything about a destination, trip budget, per-day split, or travel plan.</p>
+      </div>
+
+      <form id="assistant-form" style="margin-top: 1rem; margin-bottom: 0;">
+        <div>
+          <label for="assistant-input">Your Message or Trip Problem</label>
+          <input
+            type="text"
+            id="assistant-input"
+            name="prompt"
+            placeholder="e.g., Plan a 3-day budget trip to Udaipur for 2 people under 12000"
+            required
+          />
+        </div>
+        <button type="submit">Send (or Press Enter)</button>
+      </form>
+    </section>
+  </main>
