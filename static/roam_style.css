@@ -367,3 +367,59 @@ ol {
 .hero-fallback {
   background: radial-gradient(circle at top left, rgba(255, 106, 0, 0.22), #111111 70%);
 }
+
+.theme-btn {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid #ff6a00;
+  background: transparent;
+  color: #ff6a00;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-btn:hover {
+  background: #ff6a00;
+  color: #ffffff;
+}
+
+body.dark-theme {
+  background-color: #0b0b0c;
+  color: #f3f4f6;
+}
+
+body.dark-theme .topbar {
+  background-color: #121214;
+  border-bottom-color: #26262b;
+}
+
+body.dark-theme .topbar a {
+  color: #e5e7eb;
+}
+
+body.dark-theme .feature-card,
+body.dark-theme .ai-box,
+body.dark-theme .ai-reply,
+body.dark-theme form {
+  background-color: #141417;
+  color: #f3f4f6;
+  border-color: #27272c;
+}
+
+body.dark-theme input,
+body.dark-theme select,
+body.dark-theme textarea {
+  background-color: #1c1c21;
+  color: #ffffff;
+  border-color: #32323a;
+}
+
+.ai-point-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.ai-point-list li {
+  margin-bottom: 0.45rem;
+  line-height: 1.5;
+}
