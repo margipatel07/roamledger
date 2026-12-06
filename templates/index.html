@@ -24,7 +24,6 @@
           class="hero-minimal-img"
           src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80"
           alt="Minimal travel horizon"
-          onerror="this.style.display='none'; this.parentElement.classList.add('hero-fallback');"
         />
         <div class="hero-banner-overlay">
           <span class="section-tag">Minimal Travel &amp; Expense Ledger</span>
@@ -35,7 +34,7 @@
       </div>
     </section>
 
-    <section>
+    <section class="section-block">
       <h2>What RoamLedger Does</h2>
       <div class="feature-grid">
         <div class="feature-card">
@@ -64,7 +63,7 @@
       </div>
     </section>
 
-    <section>
+    <section class="section-block">
       <h2>AI Trip Assistant</h2>
       <form id="home-ai-form">
         <div>
@@ -82,7 +81,7 @@
       </form>
     </section>
 
-    <section>
+    <section class="section-block">
       <h2>Build Your Trip</h2>
       <form id="trip-builder-form" method="POST" action="/trips">
         <div class="form-grid">
@@ -138,7 +137,7 @@
     function applyTheme(mode) {
       if (mode === "dark") {
         document.body.classList.add("dark-theme");
-        if (themeToggle) themeToggle.textContent = "White Theme";
+        if (themeToggle) themeToggle.textContent = "Light Theme";
       } else {
         document.body.classList.remove("dark-theme");
         if (themeToggle) themeToggle.textContent = "Dark Theme";
