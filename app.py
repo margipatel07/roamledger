@@ -46,16 +46,22 @@ def generate_gemini_reply(context_text: str, prompt: str) -> str:
     if api_key and genai is not None:
         try:
             client = genai.Client(api_key=api_key)
+            context_block = (
+                f"Saved Trip Context (use ONLY if relevant to the user's question):\n{context_text}\n\n"
+                if context_text
+                else ""
+            )
             full_prompt = (
                 "You are RoamLedger's travel finance assistant. "
-                "Give a clear, practical, and well-structured response strictly in short bullet points "
-                "(no markdown tables or code blocks, one clear point per line).\n"
-                f"Trip Data:\n{context_text}\n\n"
+                "Answer ONLY the user's current travel question clearly in short, practical bullet points "
+                "(no markdown tables, no code blocks, no ** bold markers, one clear point per line). "
+                "Do not mix unrelated saved-trip numbers unless asked about existing saved trips.\n"
+                f"{context_block}"
                 f"User Question: {prompt}\n"
                 "Include:\n"
-                "- Budget & per-person / per-day breakdown\n"
-                "- Category-wise plan (stay, food, local transit, buffer)\n"
-                "- Practical money-saving & group expense tips"
+                "- Practical budget & per-day / per-person plan\n"
+                "- Stay, food, local transit, and buffer split\n"
+                "- Smart money-saving and expense-tracking tips"
             )
             response = client.models.generate_content(
                 model="gemini-3.5-flash-lite",
@@ -68,19 +74,18 @@ def generate_gemini_reply(context_text: str, prompt: str) -> str:
 
     return (
         f"- Plan for '{prompt}': Keep stay and local transit prioritized first.\n"
-        f"- Budget tip: Reserve 10-15% as a trip buffer and track shared costs with paid_by.\n"
-        f"- Set GEMINI_API_KEY in environment variables for live Gemini point-wise answers."
+        f"- Budget split: Keep separate shares for stay, food, transit, and a 10-15% buffer.\n"
+        f"- Expense tip: Log every shared cost with who paid so splitting stays simple."
     )
 
 
 def _reply_to_points(reply_text: str) -> list[str]:
-    points = [
-        line.lstrip("-*•0123456789. ").strip()
-        for line in (reply_text or "").splitlines()
-        if line.strip()
-    ]
+    points = []
+    for line in (reply_text or "").splitlines():
+        cleaned = line.replace("**", "").lstrip("-*•0123456789. ").strip()
+        if cleaned:
+            points.append(cleaned)
     return points or ["No points generated."]
-
 def init_db():
     conn = roam_core.get_connection()
     with open("schema.sql", "r", encoding="utf-8") as f:
