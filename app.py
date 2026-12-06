@@ -1,4 +1,4 @@
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 import roam_core
 
 app = Flask(__name__)
@@ -22,6 +22,11 @@ def index():
     for t in trips:
         s = roam_core.get_trip_summary(t["id"])
         if s:
+            people_map = session.get("trip_people", {})
+            people_val = int(people_map.get(str(t["id"]), s.get("people") or 1) or 1)
+            s["people"] = people_val
+            s["per_person_budget"] = round((s.get("budget", 0) or 0) / people_val, 2)
+            s["per_person_left"] = round((s.get("remaining_budget", 0) or 0) / people_val, 2)
             summaries.append(s)
     return render_template("index.html", trips=trips, summaries=summaries)
 
@@ -32,7 +37,8 @@ def add_trip():
     destination = request.form.get("destination", "").strip()
     budget_text = request.form.get("budget", "").strip()
     days_text = request.form.get("days", "").strip()
-
+    people_text = request.form.get("people", "1").strip()
+   
     if not title or not destination:
         flash("Please enter trip title and destination.")
         return redirect(url_for("index"))
@@ -40,6 +46,7 @@ def add_trip():
     try:
         budget = float(budget_text)
         days = int(days_text)
+        people = int(people_text) if people_text else 1
     except ValueError:
         flash("Budget and days must be valid numbers.")
         return redirect(url_for("index"))
@@ -47,8 +54,14 @@ def add_trip():
     if budget <= 0 or days <= 0:
         flash("Budget and days should be greater than zero.")
         return redirect(url_for("index"))
+    if people <= 0:
+        flash("Number of people must be at least 1.")
+        return redirect(url_for("index"))
 
     trip_id = roam_core.add_trip(title, destination, budget, days)
+    trip_people = session.get("trip_people", {})
+    trip_people[str(trip_id)] = people
+    session["trip_people"] = trip_people
     flash("New trip created.")
     return redirect(url_for("trip_detail", trip_id=trip_id))
 
@@ -61,6 +74,10 @@ def trip_detail(trip_id):
         return redirect(url_for("index"))
 
     expenses = roam_core.get_trip_expenses(trip_id)
+    people_val = int(session.get("trip_people", {}).get(str(trip_id), summary.get("people") or 1) or 1)
+    summary["people"] = people_val
+    summary["per_person_budget"] = round((summary.get("budget", 0) or 0) / people_val, 2)
+    summary["per_person_left"] = round((summary.get("remaining_budget", 0) or 0) / people_val, 2)
     return render_template("trip_detail.html", summary=summary, expenses=expenses)
 
 @app.route("/trips/<int:trip_id>/expenses", methods=["POST"])
@@ -91,6 +108,42 @@ def add_expense(trip_id):
     roam_core.add_expense(trip_id, paid_by, category, amount)
     flash("Expense added.")
     return redirect(url_for("trip_detail", trip_id=trip_id))
+@app.route("/ask-ai", methods=["POST"])
+def ask_ai_home():
+    prompt = request.form.get("prompt", "").strip()
+    trips = roam_core.get_all_trips()
+    summaries = []
+    people_map = session.get("trip_people", {})
+
+    for t in trips:
+        s = roam_core.get_trip_summary(t["id"])
+        if s:
+            people_val = int(people_map.get(str(t["id"]), s.get("people") or 1) or 1)
+            s["people"] = people_val
+            s["per_person_budget"] = round((s.get("budget", 0) or 0) / people_val, 2)
+            s["per_person_left"] = round((s.get("remaining_budget", 0) or 0) / people_val, 2)
+            summaries.append(s)
+
+    if not prompt:
+        flash("Please enter a question for the AI assistant.")
+        return render_template("index.html", trips=trips, summaries=summaries, ai_response=None)
+
+    total_budget = sum((s.get("budget", 0) or 0) for s in summaries)
+    total_spent = sum((s.get("total_spent", 0) or 0) for s in summaries)
+    total_left = sum((s.get("remaining_budget", 0) or 0) for s in summaries)
+
+    ai_response = (
+        f"Across {len(summaries)} trip(s): Budget {total_budget}, Spent {total_spent}, "
+        f"Left {total_left}. Action plan for '{prompt}': split shared group costs evenly, "
+        f"assign a daily cap for food & local transit, and keep 10-15% as emergency buffer."
+    )
+
+    return render_template(
+        "index.html",
+        trips=trips,
+        summaries=summaries,
+        ai_response=ai_response,
+    )
 
 @app.route("/trips/<int:trip_id>/ask-ai", methods=["POST"])
 def ask_ai(trip_id):
@@ -111,10 +164,17 @@ def ask_ai(trip_id):
             ai_response=None,
         )
 
+    people_val = int(session.get("trip_people", {}).get(str(trip_id), summary.get("people") or 1) or 1)
+    remaining = summary.get("remaining_budget", 0) or 0
+    days = summary.get("days", 1) or 1
+    per_person_left = round(remaining / people_val, 2) if people_val > 0 else remaining
+    per_day_left = round(remaining / days, 2) if days > 0 else remaining
+
     ai_response = (
-        f"Budget: {summary['budget']} | Spent: {summary['total_spent']} | "
-        f"Remaining: {summary['remaining_budget']}. "
-        f"Tip for '{prompt}': Keep daily spending within {summary['per_day_avg']} per day."
+        f"Remaining: {remaining} (~{per_person_left}/person for {people_val} member(s), "
+        f"~{per_day_left}/day across {days} day(s)). Guidance for '{prompt}': "
+        f"keep shared group expenses logged as you go, cap daily food/travel spend, "
+        f"and reserve a small buffer for last-day extras."
     )
 
     return render_template(
