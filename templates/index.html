@@ -132,6 +132,29 @@
   </main>
 
   <script>
+    const themeToggle = document.getElementById("theme-toggle");
+    const savedTheme = localStorage.getItem("roam_theme") || "light";
+
+    function applyTheme(mode) {
+      if (mode === "dark") {
+        document.body.classList.add("dark-theme");
+        if (themeToggle) themeToggle.textContent = "White Theme";
+      } else {
+        document.body.classList.remove("dark-theme");
+        if (themeToggle) themeToggle.textContent = "Dark Theme";
+      }
+      localStorage.setItem("roam_theme", mode);
+    }
+
+    applyTheme(savedTheme);
+
+    if (themeToggle) {
+      themeToggle.addEventListener("click", () => {
+        const nextMode = document.body.classList.contains("dark-theme") ? "light" : "dark";
+        applyTheme(nextMode);
+      });
+    }
+
     const aiForm = document.getElementById("home-ai-form");
     const aiInput = document.getElementById("home-ai-input");
     const aiResult = document.getElementById("home-ai-result");
@@ -149,16 +172,20 @@
       if (!prompt) return;
 
       aiResult.style.display = "block";
-      aiResult.innerHTML = "<p>Generating point-wise plan...</p>";
+      aiResult.innerHTML = "<p>Generating clear point-wise plan...</p>";
 
-      const res = await fetch("/api/ai-plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt })
-      });
-      const data = await res.json();
-      const points = (data.points || []).map((pt) => `<li>${pt}</li>`).join("");
-      aiResult.innerHTML = `<ul>${points}</ul>`;
+      try {
+        const res = await fetch("/api/ai-plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt })
+        });
+        const data = await res.json();
+        const points = data.points || ["No points returned."];
+        aiResult.innerHTML = `<ul class="ai-point-list">${points.map((pt) => `<li>${pt}</li>`).join("")}</ul>`;
+      } catch (err) {
+        aiResult.innerHTML = "<p>Could not fetch AI plan right now.</p>";
+      }
     });
 
     const tripForm = document.getElementById("trip-builder-form");
